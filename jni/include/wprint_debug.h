@@ -22,7 +22,6 @@
 #include <stdarg.h>
 #include <android/log.h>
 #include <cutils/properties.h>
-#include "com_android_bips_flags.h"
 
 #define LEVEL_DEBUG     3
 #define LEVEL_INFO      4
@@ -43,7 +42,7 @@ static inline int print_debug_enabled() {
 }
 
 #define _LOG_PRINT_IF_DEBUG_PROP_ENABLED(ANDROID_LOG_LEVEL, ...)              \
-  com_android_bips_flags_enable_print_debug_option() && print_debug_enabled() \
+  print_debug_enabled()                                                       \
       ? __android_log_print(ANDROID_LOG_LEVEL, TAG, __VA_ARGS__)              \
       : 0
 

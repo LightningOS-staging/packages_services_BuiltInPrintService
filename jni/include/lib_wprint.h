@@ -128,7 +128,7 @@ typedef void (*wprint_status_cb_t)(wJob_t job_id, void *parm);
  */
 typedef struct {
     media_size_t media_size;
-    media_type_t media_type;
+    char media_type[MAX_MEDIA_TYPE_LENGTH];
     duplex_t duplex;
     duplex_dry_time_t dry_time;
     color_space_t color_space;

@@ -29,7 +29,6 @@ import android.text.TextUtils;
 import android.util.Log;
 
 import com.android.bips.R;
-import com.android.bips.flags.Flags;
 import com.android.bips.jni.BackendConstants;
 import com.android.bips.jni.JobCallback;
 import com.android.bips.jni.JobCallbackParams;
@@ -117,9 +116,7 @@ public class Backend implements JobCallback {
 
         mJobStatusListener = listener;
         mCurrentJobStatus = new JobStatus();
-        if (Flags.printingTelemetry()) {
-            mCurrentJobParams = Optional.empty();
-        }
+        mCurrentJobParams = Optional.empty();
 
         mStartTask = new StartJobTask(mContext, this, uri, printJob, capabilities) {
             @Override
@@ -242,9 +239,6 @@ public class Backend implements JobCallback {
 
     // Called by StartJobTask
     void onFinalizedJobParams(LocalJobParams jobParams) {
-        if (!Flags.printingTelemetry()) {
-            return;
-        }
         mCurrentJobParams = Optional.of(jobParams);
     }
 

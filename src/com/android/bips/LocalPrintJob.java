@@ -28,7 +28,6 @@ import android.util.Log;
 import com.android.bips.discovery.ConnectionListener;
 import com.android.bips.discovery.DiscoveredPrinter;
 import com.android.bips.discovery.MdnsDiscovery;
-import com.android.bips.flags.Flags;
 import com.android.bips.ipp.Backend;
 import com.android.bips.ipp.CapabilitiesCache;
 import com.android.bips.ipp.CertificateStore;
@@ -39,6 +38,7 @@ import com.android.bips.jni.LocalPrinterCapabilities;
 import com.android.bips.p2p.P2pPrinterConnection;
 import com.android.bips.p2p.P2pUtils;
 import com.android.bips.stats.StatsAsyncLogger;
+import com.android.bips.util.MediaTypeUtil;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -290,9 +290,6 @@ class LocalPrintJob implements MdnsDiscovery.Listener, ConnectionListener,
     }
 
     private void reportPrintJob(String result) {
-        if (!Flags.printingTelemetry()) {
-            return;
-        }
         if (mCapabilities == null) {
             Log.e(TAG, "Final job state without defining printer's capabilities,"
                     + " this should never happen");
@@ -323,9 +320,8 @@ class LocalPrintJob implements MdnsDiscovery.Listener, ConnectionListener,
         // JobParams might not be finalized based on cancellation or
         // some failure interrupting the delivery of a job to a printer.
         final Optional<LocalJobParams> params = mBackend.getFinalizedJobParams();
-        // See MEDIA_UNKNOWN in jni/include/wprint_df_types.h
-        final int mediaTypeUnknown = 99;
-        final int mediaType = (params.isEmpty()) ? mediaTypeUnknown : params.get().media_size;
+        String mediaTypeStr = params.isEmpty() ? null : params.get().media_type;
+        final int mediaType = MediaTypeUtil.INSTANCE.getMediaTypeInt(mediaTypeStr);
         StatsAsyncLogger.INSTANCE.PrintJob(mCapabilities.makeAndModel,
                                            isSecure,
                                            origin,
@@ -383,7 +379,7 @@ class LocalPrintJob implements MdnsDiscovery.Listener, ConnectionListener,
                         // Job failed
                         reportPrintJob(BackendConstants.JOB_DONE_ERROR);
                         String errorMessage =
-                                (Flags.mopria26q2Fixes() && jobStatus.getBlockedReasonId() > 0)
+                                (jobStatus.getBlockedReasonId() > 0)
                                         ? mPrintService.getString(jobStatus.getBlockedReasonId())
                                         : null;
                         finish(false, errorMessage);

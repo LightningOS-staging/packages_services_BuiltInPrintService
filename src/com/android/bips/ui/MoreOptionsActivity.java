@@ -75,11 +75,11 @@ public class MoreOptionsActivity extends FragmentActivity implements ServiceConn
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         if (getIntent().hasExtra(PrintService.EXTRA_PRINT_JOB_INFO)) {
-            PrintJobInfo jobInfo =
-                    getIntent().getParcelableExtra(PrintService.EXTRA_PRINT_JOB_INFO);
+            PrintJobInfo jobInfo = getIntent().getParcelableExtra(
+                    PrintService.EXTRA_PRINT_JOB_INFO, PrintJobInfo.class);
             mPrinterId = jobInfo.getPrinterId();
         } else if (getIntent().hasExtra(EXTRA_PRINTER_ID)) {
-            mPrinterId = getIntent().getParcelableExtra(EXTRA_PRINTER_ID);
+            mPrinterId = getIntent().getParcelableExtra(EXTRA_PRINTER_ID, PrinterId.class);
         } else {
             if (DEBUG) Log.i(TAG, "No job info or printer info to show. Exiting.");
             finish();

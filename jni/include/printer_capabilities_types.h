@@ -21,6 +21,7 @@
 #define MAX_SIZES_SUPPORTED 50
 #define MAX_MEDIA_TRAYS_SUPPORTED 10
 #define MAX_MEDIA_TYPES_SUPPORTED 20
+#define MAX_MEDIA_COL_READY 64
 #define MAX_RESOLUTIONS_SUPPORTED 10
 #define MAX_QUALITY_SUPPORTED 3
 #define MAX_URI_LENGTH 1024
@@ -31,6 +32,7 @@
 #define MAX_PRINTER_ICONS_SUPPORTED 3
 #define MAX_MARKER 30
 #define MAX_MARKER_NAME 256
+#define MAX_MEDIA_TYPE_LENGTH 64
 
 #include "wprint_df_types.h"
 
@@ -42,6 +44,14 @@ typedef struct {
     unsigned int y_dimension;
     char media_tray_tag[MAX_STRING + 1];
 } media_ready_set_t;
+
+/*
+ * Media col ready pair
+ */
+typedef struct {
+    media_size_t media_size;
+    char media_type[MAX_MEDIA_TYPE_LENGTH];
+} media_col_ready_t;
 
 /*
  * Printer Capabilities structure.
@@ -66,6 +76,8 @@ typedef struct {
     unsigned int numSupportedMediaSizes;
     media_size_t supportedMediaReadySizes[MAX_SIZES_SUPPORTED];
     unsigned int numSupportedMediaReadySizes;
+    media_col_ready_t mediaColReady[MAX_MEDIA_COL_READY];
+    int numMediaColReady;
 
     // IPP major version (0 = not supported)
     int ippVersionMajor;

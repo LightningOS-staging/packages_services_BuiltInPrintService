@@ -45,7 +45,6 @@ import com.android.bips.discovery.MdnsDiscovery;
 import com.android.bips.discovery.MultiDiscovery;
 import com.android.bips.discovery.NsdResolveQueue;
 import com.android.bips.discovery.P2pDiscovery;
-import com.android.bips.flags.Flags;
 import com.android.bips.ipp.Backend;
 import com.android.bips.ipp.CapabilitiesCache;
 import com.android.bips.ipp.CertificateStore;
@@ -113,9 +112,7 @@ public class BuiltInPrintService extends PrintService {
             }
         }
         super.onCreate();
-        if (Flags.printingTelemetry()) {
-            StatsAsyncLogger.INSTANCE.startLogging();
-        }
+        StatsAsyncLogger.INSTANCE.startLogging();
         createNotificationChannel();
         mP2pPermissionManager = new P2pPermissionManager(this);
         mP2pPermissionManager.reset();
@@ -158,9 +155,7 @@ public class BuiltInPrintService extends PrintService {
         unlockWifi();
         sInstance = null;
         mMainHandler.removeCallbacksAndMessages(null);
-        if (Flags.printingTelemetry()) {
-            StatsAsyncLogger.INSTANCE.stopLogging();
-        }
+        StatsAsyncLogger.INSTANCE.stopLogging();
         super.onDestroy();
     }
 
@@ -373,7 +368,7 @@ public class BuiltInPrintService extends PrintService {
                 Context.NOTIFICATION_SERVICE);
         if (ACTION_CERTIFICATE_ACCEPT.equals(intent.getAction())) {
             byte[] certificate = intent.getByteArrayExtra(EXTRA_CERTIFICATE);
-            PrinterId printerId = intent.getParcelableExtra(EXTRA_PRINTER_ID);
+            PrinterId printerId = intent.getParcelableExtra(EXTRA_PRINTER_ID, PrinterId.class);
             String printerUuid = intent.getStringExtra(EXTRA_PRINTER_UUID);
             if (certificate != null) {
                 mCertificateStore.put(printerUuid, certificate);
@@ -385,7 +380,7 @@ public class BuiltInPrintService extends PrintService {
             manager.cancel(TAG_CERTIFICATE_REQUEST, CERTIFICATE_REQUEST_ID);
         } else if (ACTION_CERTIFICATE_REJECT.equals(intent.getAction())) {
             // Cancel any job in certificate state for this uuid
-            PrinterId printerId = intent.getParcelableExtra(EXTRA_PRINTER_ID);
+            PrinterId printerId = intent.getParcelableExtra(EXTRA_PRINTER_ID, PrinterId.class);
             mJobQueue.cancel(printerId);
             manager.cancel(TAG_CERTIFICATE_REQUEST, CERTIFICATE_REQUEST_ID);
         } else if (ACTION_P2P_PERMISSION_CANCEL.equals(intent.getAction())) {

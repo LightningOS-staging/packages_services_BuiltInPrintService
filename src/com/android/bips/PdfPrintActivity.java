@@ -57,7 +57,7 @@ public class PdfPrintActivity extends Activity {
         super.onCreate(savedInstanceState);
         String action = getIntent().getAction();
         if (Intent.ACTION_SEND.equals(action)) {
-            mContentUri = getIntent().getParcelableExtra(Intent.EXTRA_STREAM);
+            mContentUri = getIntent().getParcelableExtra(Intent.EXTRA_STREAM, Uri.class);
         } else if (Intent.ACTION_VIEW.equals(action)) {
             mContentUri = getIntent().getData();
         }
@@ -148,7 +148,10 @@ public class PdfPrintActivity extends Activity {
                     mCallback.onWriteFinished(new PageRange[] { PageRange.ALL_PAGES });
                 }
             } catch (IOException e) {
-                Log.w(TAG, "Failed to deliver content", e);
+                Log.e(TAG, "Failed to deliver content", e);
+                mCallback.onWriteFailed(e.getMessage());
+            } catch (SecurityException e) {
+                Log.e(TAG, "Security exception while delivering content", e);
                 mCallback.onWriteFailed(e.getMessage());
             }
             return null;

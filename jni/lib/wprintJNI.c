@@ -23,7 +23,6 @@
 #include <bits/strcasecmp.h>
 #include <string.h>
 #include "../plugins/wprint_mupdf.h"
-#include "com_android_bips_flags.h"
 
 #define TAG "wprintJNI"
 
@@ -87,6 +86,7 @@ static jfieldID _LocalPrinterCapabilitiesField__supportedMediaSizes;
 static jfieldID _LocalPrinterCapabilitiesField__nativeData;
 static jfieldID _LocalPrinterCapabilitiesField__certificate;
 static jfieldID _LocalPrinterCapabilitiesField__mediaReadySizes;
+static jfieldID _LocalPrinterCapabilitiesField__mediaColReadySizeTypePairs;
 static jfieldID _LocalPrinterCapabilitiesField__print_wfds;
 static jfieldID _LocalPrinterCapabilitiesField__mopriaCertified;
 static jfieldID _LocalPrinterCapabilitiesField__markerNames;
@@ -101,6 +101,10 @@ static jclass _JobCallbackClass;
 static jobject _callbackReceiver;
 static jmethodID _JobCallbackMethod__jobCallback;
 
+static jclass _MediaColReadyPairClass;
+static jmethodID _MediaColReadyPairMethod__init;
+static jfieldID _MediaColReadyPairField__mediaSize;
+static jfieldID _MediaColReadyPairField__mediaType;
 static jclass _JobCallbackParamsClass;
 static jmethodID _JobCallbackParamsMethod__init;
 static jfieldID _JobCallbackParamsField__jobId;
@@ -489,7 +493,7 @@ static void _initJNI(JNIEnv *env, jobject callbackReceiver, jstring fakeDir) {
     _LocalJobParamsField__media_size = (*env)->GetFieldID(env, _LocalJobParamsClass, "media_size",
             "I");
     _LocalJobParamsField__media_type = (*env)->GetFieldID(env, _LocalJobParamsClass, "media_type",
-            "I");
+            "Ljava/lang/String;");
     _LocalJobParamsField__media_tray = (*env)->GetFieldID(env, _LocalJobParamsClass, "media_tray",
             "I");
     _LocalJobParamsField__color_space = (*env)->GetFieldID(env, _LocalJobParamsClass, "color_space",
@@ -567,10 +571,8 @@ static void _initJNI(JNIEnv *env, jobject callbackReceiver, jstring fakeDir) {
             env, _LocalPrinterCapabilitiesClass, "uuid", "Ljava/lang/String;");
     _LocalPrinterCapabilitiesField__location = (*env)->GetFieldID(
             env, _LocalPrinterCapabilitiesClass, "location", "Ljava/lang/String;");
-    if (com_android_bips_flags_printing_telemetry()) {
-      _LocalPrinterCapabilitiesField__makeAndModel = (*env)->GetFieldID(
-            env, _LocalPrinterCapabilitiesClass, "makeAndModel", "Ljava/lang/String;");
-    }
+    _LocalPrinterCapabilitiesField__makeAndModel = (*env)->GetFieldID(
+          env, _LocalPrinterCapabilitiesClass, "makeAndModel", "Ljava/lang/String;");
     _LocalPrinterCapabilitiesField__duplex = (*env)->GetFieldID(
             env, _LocalPrinterCapabilitiesClass, "duplex", "Z");
     _LocalPrinterCapabilitiesField__borderless = (*env)->GetFieldID(
@@ -601,6 +603,9 @@ static void _initJNI(JNIEnv *env, jobject callbackReceiver, jstring fakeDir) {
             env, _LocalPrinterCapabilitiesClass, "mediaReadySizes", "[I");
     _LocalPrinterCapabilitiesField__print_wfds = (*env)->GetFieldID(
             env, _LocalPrinterCapabilitiesClass, "printWfds", "Ljava/lang/String;");
+    _LocalPrinterCapabilitiesField__mediaColReadySizeTypePairs = (*env)->GetFieldID(
+            env, _LocalPrinterCapabilitiesClass, "mMediaColReadySizeTypePairs",
+            "[Lcom/android/bips/jni/MediaColReadySizeTypePair;");
     _LocalPrinterCapabilitiesField__markerNames = (*env)->GetFieldID(
             env, _LocalPrinterCapabilitiesClass, "markerNames", "[Ljava/lang/String;");
     _LocalPrinterCapabilitiesField__markerTypes = (*env)->GetFieldID(
@@ -624,6 +629,14 @@ static void _initJNI(JNIEnv *env, jobject callbackReceiver, jstring fakeDir) {
             GetMethodID(env, _WPrintPrinterStatusMonitorClass, "callbackReceiver",
                         "(Lcom/android/bips/jni/JobCallbackParams;)V");
 
+    _MediaColReadyPairClass = (jclass) (*env)->NewGlobalRef(env, (*env)->FindClass(
+            env, "com/android/bips/jni/MediaColReadySizeTypePair"));
+    _MediaColReadyPairMethod__init = (*env)->GetMethodID(env, _MediaColReadyPairClass,
+                                                         "<init>", "()V");
+    _MediaColReadyPairField__mediaSize = (*env)->GetFieldID(env, _MediaColReadyPairClass, "mediaSize",
+                                                            "I");
+    _MediaColReadyPairField__mediaType = (*env)->GetFieldID(
+            env, _MediaColReadyPairClass, "mediaType", "Ljava/lang/String;");
     _JobCallbackParamsClass = (jclass) (*env)->NewGlobalRef(env, (*env)->FindClass(
             env, "com/android/bips/jni/JobCallbackParams"));
     _JobCallbackParamsMethod__init = (*env)->GetMethodID(env, _JobCallbackParamsClass,
@@ -955,11 +968,9 @@ static int _convertPrinterCaps_to_Java(JNIEnv *env, jobject javaPrinterCaps,
             wprintPrinterCaps->location);
     stringToJava(env, javaPrinterCaps, _LocalPrinterCapabilitiesField__print_wfds,
                  wprintPrinterCaps->print_wfds);
-    if (com_android_bips_flags_printing_telemetry()) {
-      stringToJava(env, javaPrinterCaps, _LocalPrinterCapabilitiesField__makeAndModel,
-            // make represents make and model.
-            wprintPrinterCaps->make);
-    }
+    stringToJava(env, javaPrinterCaps, _LocalPrinterCapabilitiesField__makeAndModel,
+          // make represents make and model.
+          wprintPrinterCaps->make);
 
     jintArray intArray;
     int *intArrayPtr;
@@ -991,6 +1002,38 @@ static int _convertPrinterCaps_to_Java(JNIEnv *env, jobject javaPrinterCaps,
             count++;
         }
     }
+
+     // Fill MediaColReadyPairs array
+    jobjectArray jMediaColReadyArray =
+            (jobjectArray) (*env)->NewObjectArray(env, wprintPrinterCaps->numMediaColReady,
+                                                  _MediaColReadyPairClass,
+                                                  (*env)->NewObject(env, _MediaColReadyPairClass,
+                                                                    _MediaColReadyPairMethod__init));
+
+    for (int i = 0; i < wprintPrinterCaps->numMediaColReady; i++) {
+        jobject jPair = (*env)->NewObject(env, _MediaColReadyPairClass,
+                                          _MediaColReadyPairMethod__init);
+
+        // Set mediaSize field
+        (*env)->SetIntField(env, jPair, _MediaColReadyPairField__mediaSize,
+                            (int) wprintPrinterCaps->mediaColReady[i].media_size);
+
+        // Set mediaType field
+        jstring jMediaType = (*env)->NewStringUTF(env,
+                                                  wprintPrinterCaps->mediaColReady[i].media_type);
+        (*env)->SetObjectField(env, jPair, _MediaColReadyPairField__mediaType, jMediaType);
+        (*env)->DeleteLocalRef(env, jMediaType);
+
+        // Put the object in the array
+        (*env)->SetObjectArrayElement(env, jMediaColReadyArray, i, jPair);
+        (*env)->DeleteLocalRef(env, jPair);
+    }
+
+    // Finally, set the array to the Java object field
+    (*env)->SetObjectField(env, javaPrinterCaps,
+                           _LocalPrinterCapabilitiesField__mediaColReadySizeTypePairs,
+                           jMediaColReadyArray);
+    (*env)->DeleteLocalRef(env, jMediaColReadyArray);
 
     stringToJava(env, javaPrinterCaps, _LocalPrinterCapabilitiesField__mopriaCertified,
                  wprintPrinterCaps->certification);
@@ -1120,8 +1163,6 @@ static int _convertJobParams_to_C(JNIEnv *env, jobject javaJobParams,
 
     wprintJobParams->media_size = (media_size_t) (*env)->GetIntField(
             env, javaJobParams, _LocalJobParamsField__media_size);
-    wprintJobParams->media_type = (media_type_t) (*env)->GetIntField(
-            env, javaJobParams, _LocalJobParamsField__media_type);
     wprintJobParams->duplex = (duplex_t) (*env)->GetIntField(
             env, javaJobParams, _LocalJobParamsField__duplex);
     wprintJobParams->color_space = (color_space_t) (*env)->GetIntField(
@@ -1195,6 +1236,18 @@ static int _convertJobParams_to_C(JNIEnv *env, jobject javaJobParams,
                     RENDER_FLAG_CENTER_HORIZONTAL);
         }
     }
+
+    jstring mediaType = (jstring) (*env)->GetObjectField(env, javaJobParams,
+                                                         _LocalJobParamsField__media_type);
+    if (mediaType != NULL) {
+        const char *mt = (*env)->GetStringUTFChars(env, mediaType, NULL);
+        if (mt != NULL) {
+            strncpy(wprintJobParams->media_type, mt,
+                    sizeof(wprintJobParams->media_type) - 1);
+            (*env)->ReleaseStringUTFChars(env, mediaType, mt);
+        }
+    }
+    (*env)->DeleteLocalRef(env, mediaType);
 
     jstring docCategory = (jstring) (*env)->GetObjectField(env, javaJobParams,
             _LocalJobParamsField__document_category);
@@ -1273,8 +1326,8 @@ static int _covertJobParams_to_Java(JNIEnv *env, jobject javaJobParams,
     // update job parameters
     (*env)->SetIntField(env, javaJobParams, _LocalJobParamsField__media_size,
             (int) wprintJobParams->media_size);
-    (*env)->SetIntField(env, javaJobParams, _LocalJobParamsField__media_type,
-            (int) wprintJobParams->media_type);
+    stringToJava(env, javaJobParams, _LocalJobParamsField__media_type,
+                 wprintJobParams->media_type);
     (*env)->SetIntField(env, javaJobParams, _LocalJobParamsField__duplex,
             (int) wprintJobParams->duplex);
     (*env)->SetIntField(env, javaJobParams, _LocalJobParamsField__color_space,

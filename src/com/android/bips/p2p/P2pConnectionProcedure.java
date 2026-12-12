@@ -129,9 +129,12 @@ public class P2pConnectionProcedure extends BroadcastReceiver {
     @Override
     public void onReceive(Context context, Intent intent) {
         if (WifiP2pManager.WIFI_P2P_CONNECTION_CHANGED_ACTION.equals(intent.getAction())) {
-            NetworkInfo network = intent.getParcelableExtra(WifiP2pManager.EXTRA_NETWORK_INFO);
-            WifiP2pGroup group = intent.getParcelableExtra(WifiP2pManager.EXTRA_WIFI_P2P_GROUP);
-            WifiP2pInfo info = intent.getParcelableExtra(WifiP2pManager.EXTRA_WIFI_P2P_INFO);
+            NetworkInfo network = intent.getParcelableExtra(
+                    WifiP2pManager.EXTRA_NETWORK_INFO, NetworkInfo.class);
+            WifiP2pGroup group = intent.getParcelableExtra(
+                    WifiP2pManager.EXTRA_WIFI_P2P_GROUP, WifiP2pGroup.class);
+            WifiP2pInfo info = intent.getParcelableExtra(
+                    WifiP2pManager.EXTRA_WIFI_P2P_INFO, WifiP2pInfo.class);
 
             if (DEBUG) Log.d(TAG, "Connection state=" + network.getState());
 
@@ -165,7 +168,7 @@ public class P2pConnectionProcedure extends BroadcastReceiver {
             }
         } else if (WifiP2pManager.WIFI_P2P_PEERS_CHANGED_ACTION.equals(intent.getAction())) {
             WifiP2pDeviceList list = intent.getParcelableExtra(
-                    WifiP2pManager.EXTRA_P2P_DEVICE_LIST);
+                    WifiP2pManager.EXTRA_P2P_DEVICE_LIST, WifiP2pDeviceList.class);
             WifiP2pDevice device = list.get(mPeer.deviceAddress);
             if (DEBUG) Log.d(TAG, "Peers changed, device is " + P2pMonitor.toString(device));
 

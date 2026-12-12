@@ -91,7 +91,8 @@ public class CapabilitiesCache implements AutoCloseable {
         mP2pMonitor = mService.receiveBroadcasts(new BroadcastReceiver() {
             @Override
             public void onReceive(Context context, Intent intent) {
-                NetworkInfo info = intent.getParcelableExtra(WifiP2pManager.EXTRA_NETWORK_INFO);
+                NetworkInfo info = intent.getParcelableExtra(
+                        WifiP2pManager.EXTRA_NETWORK_INFO, NetworkInfo.class);
                 if (!info.isConnected()) {
                     // Evict specified device capabilities when P2P network is lost.
                     if (DEBUG) Log.d(TAG, "Evicting P2P " + mToEvictP2p);

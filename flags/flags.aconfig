@@ -2,25 +2,8 @@ package: "com.android.bips.flags"
 container: "system"
 
 flag {
-    name: "printing_telemetry"
+    name: "use_media_col_ready"
     namespace: "printing"
-    description: "Metrics tracking final print job status, printer discovery, printer capabilities, and major UI actions."
-    bug: "390478410"
-}
-
-flag {
-    name: "enable_print_debug_option"
-    namespace: "printing"
-    description: "Enable extra debug logging by checking a runtime system property."
-    bug: "397418860"
-}
-
-flag {
-    name: "mopria_26q2_fixes"
-    namespace: "printing"
-    description: "Mopria-provided bug fixes for 26Q2 release."
-    bug: "470364937"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
+    description: "Use media-col-ready to select media for photo printing"
+    bug: "527623018"
 }

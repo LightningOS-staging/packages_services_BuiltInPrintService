@@ -67,14 +67,14 @@
     <string name="recommendation_enable_summary" msgid="3500907868251326224">"ప్రారంభించడానికి ఎంచుకోండి"</string>
     <string name="recommendation_manage" msgid="6861960243377871340">"సర్వీస్‌లను మేనేజ్ చేయండి"</string>
     <string name="security" msgid="2279008326210305401">"సెక్యూరిటీ"</string>
-    <string name="certificate_update_request" msgid="1314796413107139475">"ఈ ప్రింటర్‌కు కొత్త సెక్యూరిటీ సర్టిఫికెట్‌ అందించి ఉండవచ్చు, లేదా వేరే పరికరం ఏదైనా దీన్ని అనుకరిస్తూ ఉండవచ్చు. కొత్త సర్టిఫికెట్‌ను ఆమోదిస్తారా?"</string>
+    <string name="certificate_update_request" msgid="1314796413107139475">"ఈ ప్రింటర్‌కు కొత్త సెక్యూరిటీ సర్టిఫికెట్‌ అందించి ఉండవచ్చు, లేదా వేరే డివైజ్ ఏదైనా దీన్ని అనుకరిస్తూ ఉండవచ్చు. కొత్త సర్టిఫికెట్‌ను ఆమోదిస్తారా?"</string>
     <string name="not_encrypted_request" msgid="4871472176807381642">"ఈ ప్రింటర్ ఇకపై ఎన్‌క్రిప్ట్ చేసిన ఫైళ్లను తీసుకోదు అయినా ప్రింట్ చేయడాన్ని కొనసాగిస్తారా?"</string>
     <string name="accept" msgid="4426153292469698134">"ఆమోదించు"</string>
     <string name="reject" msgid="24751635160440693">"తిరస్కరించండి"</string>
     <string name="connections" msgid="8895413761760117180">"కనెక్షన్‌లు"</string>
     <string name="wifi_direct_problem" msgid="8995174986718516990">"ఆటోమేటిక్ ప్రింట్ సర్వీస్, Wi-Fi Direct ప్రింటర్‌లను కనుగొనలేకపోయింది"</string>
     <string name="disable_wifi_direct" msgid="4824677957241687577">"Wi-Fi Directను డిజేబుల్ చేయి"</string>
-    <string name="wifi_direct_permission_rationale" msgid="4671416845852665202">"సమీపంలోని ప్రింటర్‌లను కనుగొనడానికి ఆటోమేటిక్ ప్రింట్ సర్వీస్‌కు సమీపంలోని పరికరాల అనుమతి అవసరం."</string>
+    <string name="wifi_direct_permission_rationale" msgid="4671416845852665202">"సమీపంలోని ప్రింటర్‌లను కనుగొనడానికి ఆటోమేటిక్ ప్రింట్ సర్వీస్‌కు సమీపంలోని డివైజ్‌‌‌‌ల అనుమతి అవసరం."</string>
     <string name="fix" msgid="7784394272611365393">"అనుమతిని రివ్యూ చేయండి"</string>
     <string name="print" msgid="7851318072404916362">"ప్రింట్ చేయండి"</string>
     <string name="yes" msgid="8146135396781327533">"అవును"</string>

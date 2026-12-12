@@ -36,21 +36,26 @@ import android.printservice.PrintJob;
 import android.util.Log;
 import android.view.Gravity;
 
+import androidx.annotation.VisibleForTesting;
+
 import com.android.bips.ImagePrintActivity;
 import com.android.bips.flags.Flags;
 import com.android.bips.jni.BackendConstants;
 import com.android.bips.jni.LocalJobParams;
 import com.android.bips.jni.LocalPrinterCapabilities;
+import com.android.bips.jni.MediaColReadySizeTypePair;
 import com.android.bips.jni.MediaSizes;
 import com.android.bips.jni.PdfRender;
 import com.android.bips.jni.SizeD;
 import com.android.bips.util.FileUtils;
+import com.android.bips.util.MediaTypeUtil;
 
 import java.io.BufferedOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.ByteBuffer;
+import java.util.Arrays;
 import java.util.Objects;
 
 /**
@@ -69,6 +74,8 @@ class StartJobTask extends AsyncTask<Void, Void, Integer> {
     // Unused but present
     //    private static final int MEDIA_TYPE_PHOTO = 1;
     //    private static final int MEDIA_TYPE_PHOTO_GLOSSY = 2;
+    private static final String MEDIA_STATIONERY = "stationery";
+    private static final String MEDIA_AUTO = "auto";
 
     private static final int SIDES_SIMPLEX = 0;
     private static final int SIDES_DUPLEX_LONG_EDGE = 1;
@@ -201,9 +208,7 @@ class StartJobTask extends AsyncTask<Void, Void, Integer> {
 
             // Finalize job parameters
             mBackend.nativeGetFinalJobParameters(mJobParams, mCapabilities);
-            if (Flags.printingTelemetry()) {
-                mBackend.onFinalizedJobParams(mJobParams);
-            }
+            mBackend.onFinalizedJobParams(mJobParams);
 
             if (isCancelled()) {
                 return Backend.ERROR_CANCEL;
@@ -343,20 +348,67 @@ class StartJobTask extends AsyncTask<Void, Void, Integer> {
         }
     }
 
-    private int getMediaType() {
+    private String getMediaType() {
+        if (Flags.useMediaColReady()) {
+            return getMediaTypeNew(
+                    mCapabilities.supportedMediaTypes,
+                    mDocInfo.getContentType() == PrintDocumentInfo.CONTENT_TYPE_PHOTO,
+                    mCapabilities.mMediaColReadySizeTypePairs,
+                    mMediaSizes.toMediaCode(mJobInfo.getAttributes().getMediaSize())
+            );
+        } else {
+            return getMediaTypeOld(
+                    mCapabilities.supportedMediaTypes,
+                    mDocInfo.getContentType() == PrintDocumentInfo.CONTENT_TYPE_PHOTO
+            );
+        }
+    }
+
+    @VisibleForTesting
+    static String getMediaTypeNew(
+            int[] supportedMediaTypes,
+            boolean isPhoto,
+            MediaColReadySizeTypePair[] mediaColReadySizeTypePairs,
+            int mediaSize) {
+        if (Arrays.stream(supportedMediaTypes).anyMatch(type -> type == MEDIA_TYPE_AUTO)) {
+            return MEDIA_AUTO;
+        }
+        if (isPhoto) {
+            if (DEBUG) {
+                if (mediaColReadySizeTypePairs != null) {
+                    for (MediaColReadySizeTypePair pair : mediaColReadySizeTypePairs) {
+                        Log.d(TAG, "MediaColReadyPair: size=" + pair.mediaSize + ", type="
+                                + pair.mediaType);
+                    }
+                }
+            }
+            String selectedMediaTypeForPhoto = MediaTypeUtil.INSTANCE.getMediaTypeForPhoto(
+                    mediaColReadySizeTypePairs, mediaSize);
+            if (DEBUG) Log.d(TAG, "selectedMediaTypeForPhoto : " + selectedMediaTypeForPhoto);
+            return selectedMediaTypeForPhoto != null ? selectedMediaTypeForPhoto
+                    : getMediaTypeOld(supportedMediaTypes, isPhoto);
+        }
+        return MEDIA_STATIONERY;
+    }
+
+    @VisibleForTesting
+    static String getMediaTypeOld(int[] supportedMediaTypes, boolean isPhoto) {
+        if (supportedMediaTypes == null) {
+            return MediaTypeUtil.INSTANCE.getMediaTypeString(MEDIA_TYPE_PLAIN);
+        }
         int mediaType = MEDIA_TYPE_PLAIN;
-        for (int supportedType : mCapabilities.supportedMediaTypes) {
+        for (int supportedType : supportedMediaTypes) {
             if (supportedType == MEDIA_TYPE_AUTO) {
                 // if auto media is supported, use that and break out of the loop
                 mediaType = MEDIA_TYPE_AUTO;
                 break;
-            } else if (mDocInfo.getContentType() == PrintDocumentInfo.CONTENT_TYPE_PHOTO
-                    && supportedType > mediaType) {
+            }
+            if (isPhoto && supportedType > mediaType) {
                 // Select the best (highest #) supported type for photos
                 mediaType = supportedType;
             }
         }
-        return mediaType;
+        return MediaTypeUtil.INSTANCE.getMediaTypeString(mediaType);
     }
 
     private int getColorSpace() {

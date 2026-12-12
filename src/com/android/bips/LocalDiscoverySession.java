@@ -30,7 +30,6 @@ import android.util.Log;
 
 import com.android.bips.discovery.DiscoveredPrinter;
 import com.android.bips.discovery.Discovery;
-import com.android.bips.flags.Flags;
 import com.android.bips.stats.StatsAsyncLogger;
 
 import java.net.InetAddress;
@@ -141,9 +140,7 @@ class LocalDiscoverySession extends PrinterDiscoverySession implements Discovery
             localPrinter.stopTracking();
         }
         mTrackingIds.remove(printerId);
-        if (Flags.printingTelemetry()) {
-            mCapsReported.remove(printerId);
-        }
+        mCapsReported.remove(printerId);
     }
 
     @Override
@@ -254,8 +251,7 @@ class LocalDiscoverySession extends PrinterDiscoverySession implements Discovery
             // capabilities and re-call this function from
             // LocalPrinter.onCapabilities() when capabilities are
             // successfully found.
-            if (Flags.printingTelemetry()
-                    && localPrinter.getCapabilities() != null
+            if (localPrinter.getCapabilities() != null
                     && !mCapsReported.contains(localPrinter.getPrinterId())) {
                 final Boolean isSecure = Uri.parse(localPrinter.getCapabilities().path).getScheme()
                         .equals("ipps");

@@ -73,7 +73,7 @@ class P2pDiscoveryProcedure {
                     }
                 } else if (WifiP2pManager.WIFI_P2P_PEERS_CHANGED_ACTION.equals(action)) {
                     WifiP2pDeviceList list = intent.getParcelableExtra(
-                            WifiP2pManager.EXTRA_P2P_DEVICE_LIST);
+                            WifiP2pManager.EXTRA_P2P_DEVICE_LIST, WifiP2pDeviceList.class);
                     Collection<WifiP2pDevice> newPeers = list.getDeviceList();
                     updatePeers(newPeers);
 

@@ -25,7 +25,7 @@ public final class LocalJobParams {
     public String job_originating_user_name = null;
 
     public int media_size;
-    public int media_type;
+    public String media_type;
     public int media_tray;
 
     public int render_flags;

@@ -54,6 +54,7 @@ public class LocalPrinterCapabilities {
     public String mediaDefault;
     public int[] supportedMediaTypes;
     public int[] supportedMediaSizes;
+    public MediaColReadySizeTypePair[] mMediaColReadySizeTypePairs;
 
     public InetAddress inetAddress;
 

@@ -131,7 +131,6 @@ class ImageToPdfTask extends AsyncTask<ParcelFileDescriptor, Void, Throwable> {
         }
         matrix.postScale(scale, scale);
         matrix.postTranslate(offsetX, offsetY);
-        page.getCanvas().clipRect(extent);
         page.getCanvas().drawBitmap(mBitmap, matrix, new Paint(Paint.FILTER_BITMAP_FLAG));
     }
 
@@ -154,7 +153,11 @@ class ImageToPdfTask extends AsyncTask<ParcelFileDescriptor, Void, Throwable> {
         }
         bitmapCanvas.setMatrix(matrix);
         bitmapCanvas.drawBitmap(mBitmap, offsetX, offsetY, new Paint(Paint.FILTER_BITMAP_FLAG));
-        page.getCanvas().drawBitmap(targetBitmap, null, extent, null);
+
+        // A new destination RectF is created to start at (0, 0) as the PrintedPdfDocument already
+        // pre-translates the canvas so using extent directly would double apply the margin
+        RectF dest = new RectF(0, 0, extent.width(), extent.height());
+        page.getCanvas().drawBitmap(targetBitmap, null, dest, null);
         targetBitmap.recycle();
     }
 }

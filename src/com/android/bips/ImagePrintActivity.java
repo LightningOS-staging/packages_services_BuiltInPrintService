@@ -85,7 +85,7 @@ public class ImagePrintActivity extends Activity {
         String action = getIntent().getAction();
         Uri contentUri = null;
         if (Intent.ACTION_SEND.equals(action)) {
-            contentUri = getIntent().getParcelableExtra(Intent.EXTRA_STREAM);
+            contentUri = getIntent().getParcelableExtra(Intent.EXTRA_STREAM, Uri.class);
         } else if (Intent.ACTION_VIEW.equals(action)) {
             contentUri = getIntent().getData();
         }
