@@ -89,7 +89,7 @@ static void _get_pclm_media_size(pcl_job_info_t *job_info, media_size_t media_si
 }
 
 static wJob_t _start_job(wJob_t job_handle, pcl_job_info_t *job_info, media_size_t media_size,
-        media_type_t media_type, int resolution, duplex_t duplex, duplex_dry_time_t dry_time,
+        char *media_type, int resolution, duplex_t duplex, duplex_dry_time_t dry_time,
         color_space_t color_space, media_tray_t media_tray, float top_margin,
         float left_margin) {
     int outBuffSize = 0;
@@ -109,7 +109,7 @@ static wJob_t _start_job(wJob_t job_handle, pcl_job_info_t *job_info, media_size
         return _WJOBH_NONE;
     }
 
-    LOGD("_start_job(), media_size %d, media_type %d, dt %d, %s, media_tray %d margins T %f L %f",
+    LOGD("_start_job(), media_size %d, media_type %s, dt %d, %s, media_tray %d margins T %f L %f",
             media_size, media_type, dry_time,
             (duplex == DUPLEX_MODE_NONE) ? "simplex" : "duplex",
             media_tray, top_margin, left_margin);

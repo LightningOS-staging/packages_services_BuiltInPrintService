@@ -82,6 +82,8 @@
 
 #define IO_PORT_FILE   0
 
+#define DEFAULT_MEDIA_TYPE "stationery"
+
 /*
  * The following macros allow for up to 8 bits (256) for spooled job id#s and
  * 24 bits (16 million) of a running sequence number to provide a reasonably
@@ -591,17 +593,15 @@ static void _printer_status_callback(const printer_state_dyn_t *new_status,
             break;
 
         case PRINT_STATUS_PRINTING:
-            if (com_android_bips_flags_mopria_26q2_fixes() || new_status->job_id == -1) {
-                sem_post(&_job_start_wait_sem);
-                _lock();
-                if ((jq->job_state != JOB_STATE_RUNNING) ||
-                    (jq->blocked_reasons != blocked_reasons)) {
-                    jq->job_state = JOB_STATE_RUNNING;
-                    jq->blocked_reasons = blocked_reasons;
-                    _send_status_callback(jq, cb_param, JOB_RUNNING, jq->blocked_reasons, OK);
-                }
-                _unlock();
+            sem_post(&_job_start_wait_sem);
+            _lock();
+            if ((jq->job_state != JOB_STATE_RUNNING) ||
+                (jq->blocked_reasons != blocked_reasons)) {
+                jq->job_state = JOB_STATE_RUNNING;
+                jq->blocked_reasons = blocked_reasons;
+                _send_status_callback(jq, cb_param, JOB_RUNNING, jq->blocked_reasons, OK);
             }
+            _unlock();
             break;
 
         /* all is well, handled in job status */
@@ -618,9 +618,7 @@ static void _printer_status_callback(const printer_state_dyn_t *new_status,
             if ((jq->job_state != JOB_STATE_BLOCKED) || (jq->blocked_reasons != blocked_reasons)) {
                 jq->job_state = JOB_STATE_BLOCKED;
                 jq->blocked_reasons = blocked_reasons;
-                if (com_android_bips_flags_mopria_26q2_fixes() || new_status->job_id == -1) {
-                    _send_status_callback(jq, cb_param, JOB_BLOCKED, blocked_reasons, OK);
-                }
+                _send_status_callback(jq, cb_param, JOB_BLOCKED, blocked_reasons, OK);
             }
             _unlock();
             break;
@@ -668,7 +666,7 @@ static void _print_job_state_callback(const job_state_dyn_t *new_state, void *pa
             // clear errors
             _lock();
             // Do not resume printing in blocked state, handled by printer-state callbacks
-            if (jq->job_state != JOB_STATE_RUNNING && (!com_android_bips_flags_mopria_26q2_fixes() || jq->job_state != JOB_STATE_BLOCKED)) {
+            if (jq->job_state != JOB_STATE_RUNNING && jq->job_state != JOB_STATE_BLOCKED) {
                 jq->job_state = JOB_STATE_RUNNING;
                 _send_status_callback(jq, cb_param, JOB_RUNNING, 0, OK);
             }
@@ -925,86 +923,48 @@ static void *_job_thread(void *param) {
 
                     // Presume we found an idle state
                     idle = true;
-                    if (com_android_bips_flags_mopria_26q2_fixes()) {
-                        if (retry > MAX_IDLE_WAIT) {
-                            jq->blocked_reasons |= BLOCKED_REASONS_PRINTER_BUSY;
-                        } else if (!printer_state.printer_is_accepting_jobs) {
-                            // Printer is not accepting jobs, check block reasons and poll again
-                            update_job_blocked_state(jq, printer_state, cb_param);
-                            idle = false;
-                            _unlock();
-                            sleep(1);
-                            _lock();
-                            retry++;
-                        } else if (status == PRINT_STATUS_IDLE) {
-                            printer_state.printer_status = PRINT_STATUS_IDLE;
-                            jq->blocked_reasons = 0;
-                        } else if (status == PRINT_STATUS_UNKNOWN
-                                   && printer_state.printer_reasons[0] == PRINT_STATUS_UNKNOWN) {
-                            // no status available, break out and hope for the best
-                            printer_state.printer_status = PRINT_STATUS_IDLE;
-                        } else if ((status == PRINT_STATUS_UNKNOWN ||
-                                    status == PRINT_STATUS_SVC_REQUEST)
-                                   && ((printer_state.printer_reasons[0] ==
-                                        PRINT_STATUS_UNABLE_TO_CONNECT)
-                                       || (printer_state.printer_reasons[0] ==
-                                           PRINT_STATUS_OFFLINE))) {
-                            if (_is_certificate_allowed(jq)) {
-                                LOGD("%s: Received an Unable to Connect message", __func__);
-                                jq->blocked_reasons = BLOCKED_REASON_UNABLE_TO_CONNECT;
-                            } else {
-                                LOGD("%s: Bad certificate", __func__);
-                                bad_certificate = true;
-                            }
-                        } else if (printer_state.printer_status & PRINTER_IDLE_BIT) {
-                            LOGD("%s: printer blocked but appears to be in an idle state. "
-                                 "Allowing job to proceed", __func__);
-                            printer_state.printer_status = PRINT_STATUS_IDLE;
-                        } else if (!jq->job_params.cancelled) {
-                            // Printer still appears busy, so stay in loop, notify, and poll again.
-                            idle = false;
-                            update_job_blocked_state(jq, printer_state, cb_param);
-                            _unlock();
-                            sleep(1);
-                            _lock();
-                            retry++;
+                    if (retry > MAX_IDLE_WAIT) {
+                        jq->blocked_reasons |= BLOCKED_REASONS_PRINTER_BUSY;
+                    } else if (!printer_state.printer_is_accepting_jobs) {
+                        // Printer is not accepting jobs, check block reasons and poll again
+                        update_job_blocked_state(jq, printer_state, cb_param);
+                        idle = false;
+                        _unlock();
+                        sleep(1);
+                        _lock();
+                        retry++;
+                    } else if (status == PRINT_STATUS_IDLE) {
+                        printer_state.printer_status = PRINT_STATUS_IDLE;
+                        jq->blocked_reasons = 0;
+                    } else if (status == PRINT_STATUS_UNKNOWN
+                               && printer_state.printer_reasons[0] == PRINT_STATUS_UNKNOWN) {
+                        // no status available, break out and hope for the best
+                        printer_state.printer_status = PRINT_STATUS_IDLE;
+                    } else if ((status == PRINT_STATUS_UNKNOWN ||
+                                status == PRINT_STATUS_SVC_REQUEST)
+                               && ((printer_state.printer_reasons[0] ==
+                                    PRINT_STATUS_UNABLE_TO_CONNECT)
+                                   || (printer_state.printer_reasons[0] ==
+                                       PRINT_STATUS_OFFLINE))) {
+                        if (_is_certificate_allowed(jq)) {
+                            LOGD("%s: Received an Unable to Connect message", __func__);
+                            jq->blocked_reasons = BLOCKED_REASON_UNABLE_TO_CONNECT;
+                        } else {
+                            LOGD("%s: Bad certificate", __func__);
+                            bad_certificate = true;
                         }
-                    } else {
-                        if (status == PRINT_STATUS_IDLE) {
-                            printer_state.printer_status = PRINT_STATUS_IDLE;
-                            jq->blocked_reasons = 0;
-                        } else if (status == PRINT_STATUS_UNKNOWN
-                                   && printer_state.printer_reasons[0] == PRINT_STATUS_UNKNOWN) {
-                            // no status available, break out and hope for the best
-                            printer_state.printer_status = PRINT_STATUS_IDLE;
-                        } else if ((status == PRINT_STATUS_UNKNOWN ||
-                                    status == PRINT_STATUS_SVC_REQUEST)
-                                   && ((printer_state.printer_reasons[0] ==
-                                        PRINT_STATUS_UNABLE_TO_CONNECT)
-                                       || (printer_state.printer_reasons[0] ==
-                                           PRINT_STATUS_OFFLINE))) {
-                            if (_is_certificate_allowed(jq)) {
-                                LOGD("%s: Received an Unable to Connect message", __func__);
-                                jq->blocked_reasons = BLOCKED_REASON_UNABLE_TO_CONNECT;
-                            } else {
-                                LOGD("%s: Bad certificate", __func__);
-                                bad_certificate = true;
-                            }
-                        } else if (printer_state.printer_status & PRINTER_IDLE_BIT) {
-                            LOGD("%s: printer blocked but appears to be in an idle state. "
-                                 "Allowing job to proceed", __func__);
-                            printer_state.printer_status = PRINT_STATUS_IDLE;
-                        } else if (retry >= MAX_IDLE_WAIT) {
-                            jq->blocked_reasons |= BLOCKED_REASONS_PRINTER_BUSY;
-                        } else if (!jq->job_params.cancelled) {
-                            // Printer still appears busy, so stay in loop, notify, and poll again.
-                            idle = false;
-                            update_job_blocked_state(jq, printer_state, cb_param);
-                            _unlock();
-                            sleep(1);
-                            _lock();
-                            retry++;
-                        }
+                    } else if (printer_state.printer_status & PRINTER_IDLE_BIT) {
+                        LOGD("%s: printer blocked but appears to be in an idle state. "
+                             "Allowing job to proceed", __func__);
+                        printer_state.printer_status = PRINT_STATUS_IDLE;
+                    } else if (!jq->job_params.cancelled) {
+                        // Printer still appears busy, so stay in loop, notify, and poll again.
+                        idle = false;
+                        update_job_blocked_state(jq, printer_state, cb_param);
+                        _unlock();
+                        sleep(1);
+                        _lock();
+                        retry++;
                     }
                 }
 
@@ -1115,7 +1075,7 @@ static void *_job_thread(void *param) {
                                 break;
                             }
                         }
-                        if (com_android_bips_flags_mopria_26q2_fixes() && jq->job_state == JOB_STATE_ERROR) {
+                        if (jq->job_state == JOB_STATE_ERROR) {
                             LOGE("_job_thread(): job is in error state, blocked reasons: %d,"
                                  "bailing out", jq->blocked_reasons);
                             break;
@@ -1280,7 +1240,7 @@ static void *_job_thread(void *param) {
                             break;
                         }
                     }
-                    if (com_android_bips_flags_mopria_26q2_fixes() && jq->job_state == JOB_STATE_ERROR) {
+                    if (jq->job_state == JOB_STATE_ERROR) {
                         LOGE("_job_thread(): job is in error state, blocked reasons: %d,"
                              "bailing out", jq->blocked_reasons);
                         break;
@@ -1900,7 +1860,7 @@ char *_get_print_format(const char *mime_type, const wprint_job_params_t *job_pa
 status_t wprintGetDefaultJobParams(wprint_job_params_t *job_params) {
     status_t result = ERROR;
     static const wprint_job_params_t _default_job_params = {.print_format = _DEFAULT_PRINT_FORMAT,
-            .pcl_type = _DEFAULT_PCL_TYPE, .media_size = US_LETTER, .media_type = MEDIA_PLAIN,
+            .pcl_type = _DEFAULT_PCL_TYPE, .media_size = US_LETTER, .media_type = DEFAULT_MEDIA_TYPE,
             .duplex = DUPLEX_MODE_NONE, .dry_time = DUPLEX_DRY_TIME_NORMAL,
             .color_space = COLOR_SPACE_COLOR, .media_tray = TRAY_SRC_AUTO_SELECT,
             .pixel_units = DEFAULT_RESOLUTION, .render_flags = 0, .num_copies =1,
@@ -1972,11 +1932,7 @@ status_t wprintGetFinalJobParams(wprint_job_params_t *job_params,
         job_params->num_copies = 1;
     }
 
-    // If printing photo and HIGH quality is supported, specify it.
-    if (strcasecmp(job_params->docCategory, "photo") == 0 && int_array_contains(
-            printer_cap->supportedQuality, printer_cap->numSupportedQuality, IPP_QUALITY_HIGH)) {
-        job_params->print_quality = IPP_QUALITY_HIGH;
-    } else if (int_array_contains(printer_cap->supportedQuality, printer_cap->numSupportedQuality,
+    if (int_array_contains(printer_cap->supportedQuality, printer_cap->numSupportedQuality,
             IPP_QUALITY_NORMAL)) {
         job_params->print_quality = IPP_QUALITY_NORMAL;
     } else {
@@ -2487,5 +2443,5 @@ bool wprintBlankPageForPwg(const wprint_job_params_t *job_params,
         const printer_capabilities_t *printer_cap) {
     return ((job_params->job_pages_per_set % 2) && (job_params->duplex != DUPLEX_MODE_NONE) &&
             (strcmp(job_params->print_format, PRINT_FORMAT_PWG) == 0) &&
-            ((com_android_bips_flags_mopria_26q2_fixes() && job_params->num_copies == 1) || !printer_cap->jobPagesPerSetSupported));
+            ((job_params->num_copies == 1) || !printer_cap->jobPagesPerSetSupported));
 }

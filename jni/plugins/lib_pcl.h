@@ -126,7 +126,7 @@ typedef struct ifc_pcl_st {
      * in other functions of this library. Returns WPRINT_BAD_JOB_HANDLE for errors.
      */
     wJob_t (*start_job)(wJob_t job_handle, pcl_job_info_t *job_info, media_size_t media_size,
-            media_type_t media_type, int resolution, duplex_t duplex,
+            char *media_type, int resolution, duplex_t duplex,
             duplex_dry_time_t dry_time, color_space_t color_space, media_tray_t media_tray,
             float top_margin, float left_margin);
 

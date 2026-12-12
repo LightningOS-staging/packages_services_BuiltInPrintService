@@ -168,6 +168,9 @@ static void _get_status(const ifc_status_monitor_t *this_p,
             printer_state_dyn->printer_reasons[i] = PRINT_STATUS_MAX_STATE;
         }
 
+        // Assuming true until printer is queried
+        printer_state_dyn->printer_is_accepting_jobs = 1;
+
         if (this_p == NULL) {
             LOGE("_get_status(): this_p is null!");
             continue;

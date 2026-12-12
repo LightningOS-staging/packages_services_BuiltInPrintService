@@ -24,7 +24,6 @@ android_app {
         "src/**/*.java",
         "src/**/I*.aidl",
         "src/**/*.kt",
-        ":statslog-builtinprintservice-java-gen",
     ],
     static_libs: [
         "androidx.core_core",
@@ -45,6 +44,7 @@ android_app {
         "kotlinx_coroutines",
         "kotlinx-coroutines-android",
         "androidx.core_core-ktx",
+        "statslog-builtinprintservice",
     ],
     flags_packages: [
         "bips_aconfig_flags",
@@ -65,11 +65,12 @@ android_app {
     ],
 }
 
-genrule {
-    name: "statslog-builtinprintservice-java-gen",
-    tools: ["stats-log-api-gen"],
-    cmd: "$(location stats-log-api-gen) --java $(out) --module builtinprintservice --javaPackage com.android.bips.stats --javaClass BipsStatsLog",
-    out: ["com/android/bips/BipsStatsLog.java"],
+java_stats_log_library {
+    name: "statslog-builtinprintservice",
+    module_name: "builtinprintservice",
+    package_name: "com.android.bips.stats",
+    class_name: "BipsStatsLog",
+    sdk_version: "system_current",
 }
 
 android_robolectric_test {

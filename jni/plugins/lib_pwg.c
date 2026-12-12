@@ -140,7 +140,7 @@ static ssize_t _pwg_io_write(void *ctx, unsigned char *buf, size_t bytes) {
 }
 
 static wJob_t _start_job(wJob_t job_handle, pcl_job_info_t *job_info, media_size_t media_size,
-        media_type_t media_type, int resolution, duplex_t duplex, duplex_dry_time_t dry_time,
+        char *media_type, int resolution, duplex_t duplex, duplex_dry_time_t dry_time,
         color_space_t color_space, media_tray_t media_tray, float top_margin,
         float left_margin) {
     if (job_info == NULL) {
@@ -159,7 +159,7 @@ static wJob_t _start_job(wJob_t job_handle, pcl_job_info_t *job_info, media_size
         return _WJOBH_NONE;
     }
 
-    LOGD("_start_job(), media_size %d, media_type %d, dt %d, %s, media_tray %d", media_size,
+    LOGD("_start_job(), media_size %d, media_type %s, dt %d, %s, media_tray %d", media_size,
             media_type, dry_time, (duplex == DUPLEX_MODE_NONE) ? "simplex" : "duplex",
             media_tray);
     job_info->job_handle = job_handle;

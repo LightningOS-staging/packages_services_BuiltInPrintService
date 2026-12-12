@@ -87,15 +87,13 @@ status_t wprint_image_set_output_properties(wprint_image_info_t *image_info,
         unsigned int top_margin, unsigned int left_margin, unsigned int right_margin,
         unsigned int bottom_margin, unsigned int render_flags, unsigned int max_decode_stripe,
         unsigned int concurrent_stripes, unsigned int padding_options, pcl_t pclenum) {
-    if (com_android_bips_flags_mopria_26q2_fixes()) {
-        // store printable area
-        image_info->printable_width = printable_width;
-        image_info->printable_height = printable_height;
+    // store printable area
+    image_info->printable_width = printable_width;
+    image_info->printable_height = printable_height;
 
-        // reset margins for PCLm as it does not require margin to be converted to padding
-        if (pclenum == PCLm) {
-            top_margin = left_margin = right_margin = bottom_margin = 0;
-        }
+    // reset margins for PCLm as it does not require margin to be converted to padding
+    if (pclenum == PCLm) {
+        top_margin = left_margin = right_margin = bottom_margin = 0;
     }
 
     LOGD("printable area: image_info->printable_width and image_info->printable_height %dx%d",
@@ -132,18 +130,6 @@ status_t wprint_image_set_output_properties(wprint_image_info_t *image_info,
 
     // store padding options
     image_info->padding_options = (padding_options & PAD_ALL);
-
-    if (!com_android_bips_flags_mopria_26q2_fixes()) {
-        // store margin adjusted printable area
-        if (pclenum == PCLPWG) {
-            // no need to adjust the margins again for PWG raster
-            image_info->printable_width = printable_width;
-            image_info->printable_height = printable_height;
-        } else {
-            image_info->printable_width = printable_width - (left_margin + right_margin);
-            image_info->printable_height = printable_height - (top_margin + bottom_margin);
-        }
-    }
 
     // store rendering parameters
     image_info->render_flags = render_flags;

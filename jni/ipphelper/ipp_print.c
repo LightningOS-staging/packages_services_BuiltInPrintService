@@ -20,7 +20,6 @@
 #include <math.h>
 #include "ipphelper.h"
 #include "wprint_debug.h"
-#include "com_android_bips_flags.h"
 
 #include "plugins/media.h"
 
@@ -310,7 +309,7 @@ static ipp_t *_fill_job(int ipp_op, char *printer_uri, const wprint_job_params_t
     if (printer_caps->jobPagesPerSetSupported && job_params->job_pages_per_set > 0) {
         unsigned int job_pages_per_set = job_params->job_pages_per_set;
         if ((strcmp(job_params->print_format, PRINT_FORMAT_PCLM) == 0) ||
-            (com_android_bips_flags_mopria_26q2_fixes() && strcmp(job_params->print_format, PRINT_FORMAT_PWG) == 0)) {
+            (strcmp(job_params->print_format, PRINT_FORMAT_PWG) == 0)) {
             bool need_blank_page = strcmp(job_params->print_format, PRINT_FORMAT_PCLM) == 0
                                    ? wprintBlankPageForPclm(job_params, printer_caps)
                                    : wprintBlankPageForPwg(job_params, printer_caps);
@@ -384,27 +383,9 @@ static ipp_t *_fill_job(int ipp_op, char *printer_uri, const wprint_job_params_t
             ippAddInteger(col[col_index], IPP_TAG_JOB, IPP_TAG_INTEGER, "media-right-margin", 0);
         }
 
-        switch (job_params->media_type) {
-            case MEDIA_AUTO:
-                ippAddString(col[col_index], IPP_TAG_JOB, IPP_TAG_KEYWORD, "media-type", NULL,
-                             "auto");
-                break;
-            case MEDIA_PHOTO_GLOSSY:
-                ippAddString(col[col_index], IPP_TAG_JOB, IPP_TAG_KEYWORD, "media-type", NULL,
-                        "photographic-glossy");
-                break;
-            case MEDIA_PHOTO:
-            case MEDIA_ADVANCED_PHOTO:
-            case MEDIA_PHOTO_MATTE:
-            case MEDIA_PREMIUM_PHOTO:
-            case MEDIA_OTHER_PHOTO:
-                ippAddString(col[col_index], IPP_TAG_JOB, IPP_TAG_KEYWORD, "media-type", NULL,
-                        "photographic");
-                break;
-            default:
-                ippAddString(col[col_index], IPP_TAG_JOB, IPP_TAG_KEYWORD, "media-type", NULL,
-                        "stationery");
-                break;
+        if (strlen(job_params->media_type) != 0) {
+            ippAddString(col[col_index], IPP_TAG_JOB, IPP_TAG_KEYWORD, "media-type", NULL,
+                         job_params->media_type);
         }
 
         float mediaWidth;

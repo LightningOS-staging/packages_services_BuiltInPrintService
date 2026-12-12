@@ -25,7 +25,6 @@
 #include "cups.h"
 #include "http-private.h"
 #include "wprint_debug.h"
-#include "com_android_bips_flags.h"
 
 #define TAG "ippstatus_capabilities"
 
@@ -195,8 +194,7 @@ static status_t _get_capabilities(const ifc_printer_capabilities_t *this_p,
             LOGD("%s received, now call parse_printerAttributes:", ippOpString(op));
             parse_printerAttributes(response, capabilities);
 
-            if (com_android_bips_flags_enable_print_debug_option() &&
-                print_debug_enabled()) {
+            if (print_debug_enabled()) {
               LOGD("Begin Printing IPP Attributes");
               for (attrptr = ippFirstAttribute(response); attrptr;
                    attrptr = ippNextAttribute(response)) {

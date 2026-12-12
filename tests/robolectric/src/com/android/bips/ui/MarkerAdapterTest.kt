@@ -23,7 +23,7 @@ import android.widget.LinearLayout
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.bips.R
-import org.junit.Assert.assertEquals
+import com.google.common.truth.Truth.assertThat
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -57,7 +57,7 @@ class MarkerAdapterTest {
                 MarkerInfo("cyan", "#00FFFF", 100, 10, 80),
             )
         val adapter = MarkerAdapter(markerInfoList)
-        assertEquals(2, adapter.itemCount)
+        assertThat(adapter.itemCount).isEqualTo(2)
     }
 
     @Test
@@ -65,7 +65,7 @@ class MarkerAdapterTest {
         val markerInfo = MarkerInfo("markerType", "#000000", 100, 10, 11)
         val holder = initiateMarkerViewHolder(markerInfo)
 
-        assertEquals(View.INVISIBLE, holder.warningImage.visibility)
+        assertThat(holder.warningImage.visibility).isEqualTo(View.INVISIBLE)
     }
 
     @Test
@@ -73,7 +73,7 @@ class MarkerAdapterTest {
         val markerInfo = MarkerInfo("markerType", "#000000", 100, 10, 5)
         val holder = initiateMarkerViewHolder(markerInfo)
 
-        assertEquals(View.VISIBLE, holder.warningImage.visibility)
+        assertThat(holder.warningImage.visibility).isEqualTo(View.VISIBLE)
     }
 
     @Test
@@ -81,7 +81,7 @@ class MarkerAdapterTest {
         val markerInfo = MarkerInfo("markerType", "#000000", 100, 10, 10)
         val holder = initiateMarkerViewHolder(markerInfo)
 
-        assertEquals(View.VISIBLE, holder.warningImage.visibility)
+        assertThat(holder.warningImage.visibility).isEqualTo(View.VISIBLE)
     }
 
     @Test
@@ -89,7 +89,7 @@ class MarkerAdapterTest {
         val markerInfo = MarkerInfo("markerType", "#000000", 1234, 10, 50)
         val holder = initiateMarkerViewHolder(markerInfo)
 
-        assertEquals(1234, holder.seekbar.max)
+        assertThat(holder.seekbar.max).isEqualTo(1234)
     }
 
     @Test
@@ -100,7 +100,7 @@ class MarkerAdapterTest {
         val progressDrawable = holder.seekbar.progressDrawable as LayerDrawable
         val progressLayer = progressDrawable.getDrawable(1)
         // Expected level is markerLevel * 10000 / markerHighLevel
-        assertEquals(50 * 10000 / 100, progressLayer.level)
+        assertThat(progressLayer.level).isEqualTo(50 * 10000 / 100)
     }
 
     @Test
@@ -111,7 +111,7 @@ class MarkerAdapterTest {
         val progressDrawable = holder.seekbar.progressDrawable as LayerDrawable
         val progressLayer = progressDrawable.getDrawable(1)
         // Expected progress level to be 100 when markerHighLevel is equal to 0
-        assertEquals(100, progressLayer.level)
+        assertThat(progressLayer.level).isEqualTo(100)
     }
 
     @Test
@@ -122,7 +122,7 @@ class MarkerAdapterTest {
         val progressDrawable = holder.seekbar.progressDrawable as LayerDrawable
         val progressLayer = progressDrawable.getDrawable(1)
         // Expected progress level to be 100 when markerLevel is below 1
-        assertEquals(100, progressLayer.level)
+        assertThat(progressLayer.level).isEqualTo(100)
     }
 
     @Test
@@ -131,7 +131,7 @@ class MarkerAdapterTest {
         val holder = initiateMarkerViewHolder(markerInfo)
 
         val expectedLabel = context.getString(R.string.marker_level_black, 75)
-        assertEquals(expectedLabel, holder.view.contentDescription)
+        assertThat(holder.view.contentDescription).isEqualTo(expectedLabel)
     }
 
     @Test
@@ -140,7 +140,7 @@ class MarkerAdapterTest {
         val holder = initiateMarkerViewHolder(markerInfo)
 
         val expectedLabel = context.getString(R.string.marker_level_custom, 12, 34, 56, 99)
-        assertEquals(expectedLabel, holder.view.contentDescription)
+        assertThat(holder.view.contentDescription).isEqualTo(expectedLabel)
     }
 
     @Test
@@ -149,7 +149,7 @@ class MarkerAdapterTest {
         val holder = initiateMarkerViewHolder(markerInfo)
 
         val expectedLabel = context.getString(R.string.marker_level_black, 0)
-        assertEquals(expectedLabel, holder.view.contentDescription)
+        assertThat(holder.view.contentDescription).isEqualTo(expectedLabel)
     }
 
     @Test
@@ -158,6 +158,6 @@ class MarkerAdapterTest {
         val holder = initiateMarkerViewHolder(markerInfo)
 
         val expectedLabel = context.getString(R.string.marker_level_black, 0)
-        assertEquals(expectedLabel, holder.view.contentDescription)
+        assertThat(holder.view.contentDescription).isEqualTo(expectedLabel)
     }
 }

@@ -67,7 +67,6 @@ cc_library_shared {
         "ipphelper",
     ],
     static_libs: [
-        "bips_aconfig_flags_cc_lib",
         "libjpeg_static_ndk",
     ],
     shared_libs: [
@@ -111,7 +110,6 @@ cc_test {
         "plugins/genPCLm/inc",
     ],
     static_libs: [
-        "bips_aconfig_flags_cc_lib",
         "libjpeg_static_ndk",
     ],
     shared_libs: [
